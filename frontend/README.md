@@ -1,16 +1,48 @@
-# React + Vite
+# 🛒 Appkumarket — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Ini adalah bagian antarmuka (frontend) dari platform **Appkumarket**, yang dibangun menggunakan **React** dan **Vite**, serta diintegrasikan dengan blockchain Ethereum melalui **ethers.js**.
 
-Currently, two official plugins are available:
+## 🏗️ Arsitektur Frontend
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Frontend bertugas sebagai penghubung antara pengguna dan Smart Contract (Backend).
 
-## React Compiler
+1. **State Management & Web3**: Diatur terpusat di `MarketplaceContext.jsx`. File ini menangani koneksi wallet (MetaMask), instansiasi Smart Contract, dan event listeners blockchain.
+2. **Routing**: Menggunakan `React Router DOM` untuk navigasi halaman (Home, Profile, Product Detail, dsb).
+3. **Decentralized Storage**: Integrasi dengan Pinata API (IPFS) untuk mengunggah gambar produk secara terdesentralisasi sebelum di-minting ke blockchain (lihat `Profile.jsx`).
+4. **Styling**: Menggunakan **TailwindCSS** untuk desain yang responsif dan modern, dikombinasikan dengan animasi SweetAlert2.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 📂 Struktur Direktori
 
-## Expanding the ESLint configuration
+```text
+frontend/
+├── public/                # Aset publik statis
+├── src/
+│   ├── assets/            # Aset gambar, font, dll
+│   ├── components/        # Komponen React yang dapat digunakan ulang (Navbar, ProductCard, dll)
+│   ├── context/           # State global dan logika Web3 (MarketplaceContext.jsx)
+│   ├── pages/             # Halaman-halaman utama aplikasi
+│   ├── App.css            # Styling khusus aplikasi
+│   ├── App.jsx            # Komponen root dan konfigurasi routing
+│   ├── index.css          # Styling global Tailwind
+│   ├── main.jsx           # Entry point React
+│   └── Marketplace.json   # ABI (Application Binary Interface) dari Smart Contract
+├── eslint.config.js       # Konfigurasi linter
+├── tailwind.config.js     # Konfigurasi TailwindCSS
+├── vite.config.js         # Konfigurasi bundler Vite
+└── package.json           # Daftar dependencies dan script npm
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## ⚙️ Cara Menjalankan
+
+1. Pastikan Anda sudah menginstal dependencies:
+   ```bash
+   npm install
+   ```
+2. Pastikan file ABI `Marketplace.json` terbaru sudah ada di dalam folder `src/`.
+3. Jalankan server development:
+   ```bash
+   npm run dev
+   ```
+4. Akses aplikasi melalui browser di `http://localhost:5173`.
+
+> **Catatan**: Pastikan Hardhat node dan Smart Contract sudah di-deploy sebelum mencoba berinteraksi dengan aplikasi. Jika Anda mendeploy ulang Smart Contract, Anda perlu memperbarui `contractAddress` di `src/context/MarketplaceContext.jsx`.

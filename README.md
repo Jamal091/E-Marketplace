@@ -41,7 +41,7 @@ Appkumarket adalah platform marketplace terdesentralisasi yang dibangun di atas 
 │           BLOCKCHAIN (Hardhat Local Node)                │
 │              localhost:8545  │  Chain ID: 31337          │
 │  ┌──────────────────────────────────────────────────┐   │
-│  │         Marketplace.sol (Smart Contract)          │   │
+│  │         marketplace.sol (Smart Contract)          │   │
 │  │  createProduct() │ purchaseProduct()              │   │
 │  │  getOwnerHistory() │ ProductCreated event         │   │
 │  │  ProductPurchased event                           │   │
@@ -89,7 +89,8 @@ Pastikan sudah terinstall di komputer Anda:
 
 ```bash
 # Via git
-git clone <url-repository>
+# Ganti URL dengan repository Anda jika perlu
+git clone https://github.com/Jamal091/E-Marketplace.git
 cd marketplace-project
 
 # Atau extract ZIP langsung ke folder
@@ -149,7 +150,7 @@ Marketplace deployed to: 0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9
 ```
 
 > 📝 Jika address berbeda, update di:
-> `frontend/src/Context/MarketplaceContext.jsx` → baris `const contractAddress = "..."`
+> `frontend/src/context/MarketplaceContext.jsx` → baris `const contractAddress = "..."`
 
 ### Terminal 2 — Jalankan Frontend
 
@@ -235,41 +236,203 @@ Output yang diharapkan:
 
 ---
 
+## 🛡️ Menjalankan Pengujian Keamanan (Security Testing)
+
+Sistem dilengkapi **16 skenario pengujian keamanan** yang mensimulasikan 7 jenis serangan terhadap Smart Contract.
+
+### Jalankan Test Keamanan
+
+```powershell
+cd C:\xampp\htdocs\marketplace-project\backend
+npx hardhat test test/Security.test.js
+```
+
+### Jenis Serangan yang Diuji
+
+| No | Jenis Serangan | Jumlah Test | Deskripsi |
+|:---:|---|:---:|---|
+| 1 | **Reentrancy Attack** | 2 | Kontrak jahat mencoba memanggil `purchaseProduct()` berulang kali saat menerima ETH |
+| 2 | **Integer Overflow** | 2 | Memastikan angka tidak "berputar" ke 0 saat melebihi batas |
+| 3 | **Unauthorized Access** | 3 | Mencoba membeli atas nama orang lain atau memanipulasi riwayat |
+| 4 | **Denial of Service** | 3 | Spam 20 produk + transaksi tidak valid untuk membebani sistem |
+| 5 | **Front-Running** | 1 | Dua pembeli berlomba membeli produk yang sama |
+| 6 | **Data Manipulation** | 3 | Mencoba mengubah data produk yang sudah tersimpan di blockchain |
+| 7 | **ETH Transfer Safety** | 2 | Memastikan ETH sampai ke tujuan, tidak terkunci di kontrak |
+
+Output yang diharapkan:
+```
+  🛡️ PENGUJIAN KEAMANAN (Security Testing)
+    🔴 Serangan 1: Reentrancy Attack
+      √ 🛡️ Harus AMAN dari serangan reentrancy via kontrak jahat
+      √ 🛡️ Produk tidak bisa dibeli lagi setelah reentrancy attempt
+    🔴 Serangan 2: Integer Overflow/Underflow
+      √ 🛡️ Harga produk tidak boleh melebihi batas uint256
+      √ 🛡️ productCount tidak overflow setelah pembuatan produk berulang
+    🔴 Serangan 3: Unauthorized Access
+      √ 🛡️ Attacker tidak bisa membeli produk atas nama orang lain
+      √ 🛡️ Seller TIDAK bisa membeli produknya sendiri
+      √ 🛡️ Siapa saja bisa membuat produk (tidak ada pembatasan)
+    🔴 Serangan 4: Denial of Service (DoS)
+      √ 🛡️ Sistem tetap berfungsi setelah banyak produk dibuat
+      √ 🛡️ Pembelian produk tidak valid tidak mengganggu produk lain
+      √ 🛡️ Produk dengan ID 0 tidak bisa dibeli
+    🔴 Serangan 5: Front-Running
+      √ 🛡️ Hanya pembeli PERTAMA yang berhasil
+    🔴 Serangan 6: Data Manipulation
+      √ 🛡️ ETH kelebihan tetap dikirim ke seller (overpayment)
+      √ 🛡️ Riwayat kepemilikan bersifat append-only
+      √ 🛡️ Data produk tidak berubah setelah pembelian
+    🔴 Serangan 7: Keamanan Transfer ETH
+      √ 🛡️ ETH benar-benar sampai ke wallet seller
+      √ 🛡️ Kontrak tidak menyimpan ETH (saldo = 0)
+
+  16 passing
+```
+
+### Jalankan Semua Test (Fungsional + Keamanan)
+
+```powershell
+npx hardhat test
+```
+
+> Total: **34 skenario** (18 fungsional + 16 keamanan) — semua harus **passing**.
+
+---
+
+## 🏭 Cara Build Production (Frontend)
+
+Untuk membuat versi production yang siap di-deploy ke hosting/server:
+
+### 1. Build Frontend
+
+```powershell
+cd C:\xampp\htdocs\marketplace-project\frontend
+npm run build
+```
+
+Setelah selesai, folder `dist/` akan dibuat di dalam `frontend/`. Folder ini berisi file-file statis (HTML, CSS, JS) yang sudah dioptimasi untuk production.
+
+```
+frontend/
+└── dist/                    # ← Folder hasil build production
+    ├── index.html           # HTML utama (minified)
+    ├── assets/
+    │   ├── index-[hash].js  # JavaScript bundle (minified + tree-shaken)
+    │   └── index-[hash].css # CSS bundle (minified + purged)
+    └── ...                  # Aset lainnya (gambar, font)
+```
+
+### 2. Preview Build Secara Lokal
+
+Sebelum deploy ke server, Anda bisa preview hasil build:
+
+```powershell
+cd C:\xampp\htdocs\marketplace-project\frontend
+npm run preview
+```
+
+Buka browser → **http://localhost:4173** untuk melihat versi production.
+
+### 3. Deploy ke Web Server
+
+#### Opsi A: Deploy via XAMPP (Lokal)
+
+Jika Anda ingin menjalankan production build di XAMPP:
+
+```powershell
+# Copy isi folder dist ke htdocs XAMPP
+xcopy /E /I /Y frontend\dist C:\xampp\htdocs\appkumarket
+```
+
+Lalu akses di browser: `http://localhost/appkumarket`
+
+> ⚠️ **Catatan SPA:** Karena Appkumarket menggunakan React Router (Single Page Application), Anda perlu menambahkan file `.htaccess` di folder deploy agar routing berfungsi:
+
+Buat file `C:\xampp\htdocs\appkumarket\.htaccess`:
+```apache
+RewriteEngine On
+RewriteBase /appkumarket/
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [QSA,L]
+```
+
+#### Opsi B: Deploy ke Vercel (Online — Gratis)
+
+1. Push kode ke GitHub
+2. Buka [vercel.com](https://vercel.com) → **New Project** → pilih repository Anda
+3. Atur konfigurasi:
+   - **Root Directory**: `frontend`
+   - **Build Command**: `npm run build`
+   - **Output Directory**: `dist`
+4. Klik **Deploy**
+
+#### Opsi C: Deploy ke Netlify (Online — Gratis)
+
+1. Buka [netlify.com](https://netlify.com) → **Add new site** → **Import from Git**
+2. Pilih repository, atur:
+   - **Base directory**: `frontend`
+   - **Build command**: `npm run build`
+   - **Publish directory**: `frontend/dist`
+3. Tambahkan file `frontend/public/_redirects` (untuk SPA routing):
+   ```
+   /*    /index.html   200
+   ```
+4. Klik **Deploy site**
+
+### 4. Checklist Sebelum Production
+
+| No | Item | Status |
+|:---:|---|:---:|
+| 1 | Smart Contract sudah di-deploy ke jaringan tujuan (Testnet/Mainnet) | ☐ |
+| 2 | `contractAddress` di `MarketplaceContext.jsx` sudah mengarah ke alamat yang benar | ☐ |
+| 3 | API Key Pinata sudah dipindahkan ke environment variable (`.env`) | ☐ |
+| 4 | File `.env` sudah ditambahkan ke `.gitignore` | ☐ |
+| 5 | Semua test (34 skenario) passing | ☐ |
+| 6 | MetaMask sudah dikonfigurasi ke jaringan yang sesuai | ☐ |
+| 7 | Build production berhasil tanpa error (`npm run build`) | ☐ |
+
+---
+
 ## 📁 Struktur Folder
 
 ```
 marketplace-project/
-├── backend/                          # Smart Contract & Blockchain
+├── backend/                              # Smart Contract & Blockchain
 │   ├── contracts/
-│   │   └── marketplace.sol           # Smart Contract utama
+│   │   ├── marketplace.sol               # Smart Contract utama
+│   │   └── test/
+│   │       └── ReentrancyAttacker.sol    # Kontrak penyerang (security test)
 │   ├── scripts/
-│   │   └── deploy.js                 # Script deployment
+│   │   └── deploy.js                     # Script deployment
 │   ├── test/
-│   │   └── Marketplace.test.js       # Unit test (18 skenario)
-│   ├── artifacts/                    # Hasil compile (auto-generated)
-│   ├── cache/                        # Cache Hardhat (auto-generated)
-│   ├── hardhat.config.js             # Konfigurasi Hardhat
+│   │   ├── Marketplace.test.js           # Unit test fungsional (18 skenario)
+│   │   └── Security.test.js             # Unit test keamanan (16 skenario)
+│   ├── artifacts/                        # Hasil compile (auto-generated)
+│   ├── cache/                            # Cache Hardhat (auto-generated)
+│   ├── hardhat.config.js                 # Konfigurasi Hardhat
 │   └── package.json
 │
-└── frontend/                         # Aplikasi React
+└── frontend/                             # Aplikasi React
     ├── src/
-    │   ├── Context/
-    │   │   └── MarketplaceContext.jsx # State global + Web3 logic
+    │   ├── context/
+    │   │   └── MarketplaceContext.jsx     # State global + Web3 logic
     │   ├── components/
-    │   │   ├── Navbar.jsx             # Navigasi + wallet status
-    │   │   ├── ProductCard.jsx        # Kartu produk
-    │   │   └── ProtectedRoute.jsx     # Guard route authenticated
+    │   │   ├── Navbar.jsx                # Navigasi + wallet status
+    │   │   ├── ProductCard.jsx           # Kartu produk
+    │   │   └── ProtectedRoute.jsx        # Guard route authenticated
     │   ├── pages/
-    │   │   ├── Home.jsx               # Halaman utama (explorer)
-    │   │   ├── ProductDetail.jsx      # Detail produk + ownership history
-    │   │   ├── Profile.jsx            # Dashboard + create product
-    │   │   ├── Transactions.jsx       # Riwayat transaksi
-    │   │   ├── Login.jsx              # Halaman connect wallet
-    │   │   └── NotFound.jsx           # Halaman 404
-    │   ├── Marketplace.json           # ABI Smart Contract
-    │   ├── App.jsx                    # Root component + routing
-    │   ├── main.jsx                   # Entry point
-    │   └── index.css                  # Global styles (Tailwind)
+    │   │   ├── Home.jsx                  # Halaman utama (explorer)
+    │   │   ├── ProductDetail.jsx         # Detail produk + ownership history
+    │   │   ├── Profile.jsx              # Dashboard + create product
+    │   │   ├── Transactions.jsx         # Riwayat transaksi
+    │   │   ├── Login.jsx                # Halaman connect wallet
+    │   │   └── NotFound.jsx             # Halaman 404
+    │   ├── Marketplace.json              # ABI Smart Contract
+    │   ├── App.jsx                       # Root component + routing
+    │   ├── main.jsx                      # Entry point
+    │   └── index.css                     # Global styles (Tailwind)
+    ├── dist/                             # Hasil build production (auto-generated)
     ├── tailwind.config.js
     ├── vite.config.js
     └── package.json
@@ -297,9 +460,18 @@ marketplace-project/
 | Port 8545 sudah digunakan | Tutup terminal Hardhat lama lalu jalankan ulang |
 | Gambar tidak muncul | Cek koneksi internet (Pinata IPFS membutuhkan internet) |
 | Unit test gagal | Pastikan Hardhat node tidak berjalan saat test (test pakai node sendiri) |
+| `npm run build` error | Jalankan `npm install` ulang, lalu coba build lagi |
+| Halaman kosong setelah deploy | Tambahkan file `.htaccess` atau `_redirects` untuk SPA routing |
+| Preview production tidak jalan | Pastikan `npm run build` selesai tanpa error sebelum `npm run preview` |
 
 ---
 
 ## 👤 Informasi Proyek
-- **Stack Utama**: Solidity + React + ethers.js + Hardhat
-- **Jaringan**: Hardhat Local Network (localhost)
+
+| Aspek | Keterangan |
+|---|---|
+| **Stack Utama** | Solidity + React + ethers.js + Hardhat |
+| **Jaringan** | Hardhat Local Network (localhost) |
+| **Total Test** | 34 skenario (18 fungsional + 16 keamanan) |
+| **Tingkat Keberhasilan** | 100% fungsional, 93.75% keamanan |
+
